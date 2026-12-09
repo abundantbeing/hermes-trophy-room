@@ -63,3 +63,79 @@ html,body,#root{margin:0;height:100%;background:#050510;font:12px/1.4 Inter,syst
 .os-toast .app{font-size:11px;color:#bbb}.os-toast .t{font-weight:600}.os-toast .b{color:#ddd;font-size:12px}
 /* Optional: the Desktop app's wordmark face. Copy Collapse-Bold.woff2 from your Hermes install into notes/fonts/ (ignored) to preview with it; without the file the plugin's serif fallback shows. */
 @font-face{font-family:'Collapse';font-weight:700;font-display:swap;src:url(/notes/fonts/Collapse-Bold.woff2) format('woff2')}
+
+/* Hermes 1.0 redesigned Desktop (data-shell="portal") harness simulation */
+:root[data-shell='portal']{
+  --portal-font-body:Inter,system-ui,sans-serif;
+  --portal-font-display:'Oswald',Inter,system-ui,sans-serif;
+  --portal-font-signal:'IBM Plex Mono',ui-monospace,monospace;
+  --portal-text-primary:#f2f2f7;
+  --portal-text-secondary:rgba(242,242,247,.72);
+  --portal-text-tertiary:rgba(242,242,247,.64);
+  --portal-text-brand:#8585f9;
+  --portal-surface-canvas:#09091a;
+  --portal-surface-stage:#0e0e23;
+  --portal-surface-panel:#14142b;
+  --portal-surface-card:rgba(255,255,255,.04);
+  --portal-surface-card-hover:rgba(255,255,255,.075);
+  --portal-surface-elevated:#161630;
+  --portal-surface-control-hover:rgba(255,255,255,.08);
+  --portal-surface-brand-selected:rgba(0,0,242,.25);
+  --portal-status-chip-fill:rgba(255,255,255,.06);
+  --portal-border-subtle:rgba(255,255,255,.10);
+  --portal-border-default:rgba(255,255,255,.16);
+  --portal-border-elevated:rgba(255,255,255,.14);
+  --portal-border-strong:rgba(255,255,255,.28);
+  --portal-settings-divider:rgba(255,255,255,.10);
+  --portal-focus-ring-width:2px;
+  --portal-focus-ring-offset:2px;
+  --portal-focus-ring-color:#8585f9;
+  --portal-radius-control:6px;
+  --portal-radius-tile:10px;
+  --portal-radius-card:14px;
+  --portal-radius-surface:16px;
+  --portal-radius-floating:14px;
+  --portal-radius-chip:9999px;
+  --portal-shadow-floating:0 18px 44px rgba(0,0,0,.52);
+  --portal-type-field-touch-min:16px;
+}
+:root[data-shell='portal']:not(.dark){
+  color-scheme:light;
+  --portal-text-primary:#12121f;
+  --portal-text-secondary:rgba(18,18,31,.72);
+  --portal-text-tertiary:rgba(18,18,31,.62);
+  --portal-text-brand:#0000f2;
+  --portal-surface-canvas:#f2f2f6;
+  --portal-surface-stage:#fafafd;
+  --portal-surface-panel:#f4f4f9;
+  --portal-surface-card:rgba(18,18,31,.035);
+  --portal-surface-card-hover:rgba(18,18,31,.065);
+  --portal-surface-elevated:#ffffff;
+  --portal-surface-control-hover:rgba(18,18,31,.07);
+  --portal-surface-brand-selected:rgba(0,0,242,.12);
+  --portal-status-chip-fill:rgba(18,18,31,.06);
+  --portal-border-subtle:rgba(18,18,31,.10);
+  --portal-border-default:rgba(18,18,31,.16);
+  --portal-border-elevated:rgba(18,18,31,.14);
+  --portal-border-strong:rgba(18,18,31,.26);
+  --portal-settings-divider:rgba(18,18,31,.10);
+  --portal-focus-ring-color:#0000f2;
+  --portal-shadow-floating:0 14px 36px rgba(18,18,31,.16);
+}
+:root[data-shell='portal'] .hw{background:var(--portal-surface-stage);color:var(--portal-text-primary)}
+:root[data-shell='portal'] .hw-tb,:root[data-shell='portal'] .hw-sb{background:var(--portal-surface-canvas);border-color:var(--portal-border-subtle)}
+:root[data-shell='portal'] .hw-body{grid-template-columns:80px 1fr}
+:root[data-shell='portal'] .hw-side{background:var(--portal-surface-canvas);border-color:var(--portal-border-subtle);padding:10px 6px}
+:root[data-shell='portal'] .hw-side .hw-nav{justify-content:center;font-size:10px;padding:6px 4px;overflow:hidden;text-overflow:ellipsis}
+:root[data-shell='portal'] .hw-set{grid-template-columns:200px 1fr}
+:root[data-shell='portal'] .hw-setbody{padding:0 28px}
+:root[data-shell='portal'] .hw-setwrap{max-width:584px;margin-inline:auto}
+@media (max-width:639px){
+  :root[data-shell='portal'] .hw-body{grid-template-columns:1fr}
+  :root[data-shell='portal'] .hw-side{display:none}
+  :root[data-shell='portal'] .hw-set{grid-template-columns:1fr}
+  :root[data-shell='portal'] .hw-rail{display:none}
+  :root[data-shell='portal'] .hw-setbody{padding:0 16px}
+}
+:root[data-shell='portal'] .hw.hw-nosb{grid-template-rows:34px 1fr}
+:root[data-shell='portal'] .hw.hw-nosb .hw-sb{display:none}

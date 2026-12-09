@@ -12,7 +12,16 @@ const { Slot, host, useValue, atom, $route, $toasts, $os, registry, area, emitEv
 const q = new URLSearchParams(location.search)
 const REAL = 'http://127.0.0.1:8770/api/plugins/trophy-room'
 const $theme = atom(q.get('theme') || 'dark')
+const $shell = atom(q.get('shell') || 'classic')
 const $set = atom({ id: null, sub: null })
+const noStatusBar = q.get('nostatusbar') === '1'
+function syncRootShell(shell, theme) {
+  const root = document.documentElement
+  if (shell === 'portal') root.dataset.shell = 'portal'
+  else delete root.dataset.shell
+  root.classList.toggle('dark', theme === 'dark')
+}
+syncRootShell($shell.get(), $theme.get())
 let focused = true
 document.hasFocus = () => focused
 
@@ -53,7 +62,7 @@ function Settings() {
         )
       )
     ),
-    h('div', { className: 'hw-setbody' }, (sub || cur)?.render())
+    h('div', { className: 'hw-setbody' }, h('div', { className: 'hw-setwrap' }, (sub || cur)?.render()))
   )
 }
 const cn = a => a.flat().filter(Boolean).join(' ')
@@ -70,13 +79,17 @@ function Outlet() {
 
 function Window() {
   const theme = useValue($theme)
+  const shell = useValue($shell)
   const route = useValue($route)
+  React.useEffect(() => {
+    syncRootShell(shell, theme)
+  }, [shell, theme])
   const nav = [['New agent'], ['Skills'], ['Messaging'], ['Artifacts']]
   useValue(registry.version)
   const toasts = useValue($toasts)
   return h(
     'div',
-    { className: 'hw', 'data-theme': theme },
+    { className: cn(['hw', noStatusBar && 'hw-nosb']), 'data-theme': theme },
     h(
       'div',
       { className: 'hw-tb' },
@@ -98,7 +111,7 @@ function Window() {
       ),
       h('div', { className: 'hw-main' }, h(Outlet))
     ),
-    h('div', { className: 'hw-sb' }, h('div', { className: 'hw-cluster' }, h('span', null, 'Gateway ready'), h(Slot, { area: 'statusBar.left' })), h('div', { className: 'hw-cluster' }, h(Slot, { area: 'statusBar.right' }))),
+    !noStatusBar && h('div', { className: 'hw-sb' }, h('div', { className: 'hw-cluster' }, h('span', null, 'Gateway ready'), h(Slot, { area: 'statusBar.left' })), h('div', { className: 'hw-cluster' }, h(Slot, { area: 'statusBar.right' }))),
     h('div', { className: 'hw-toasts' }, toasts.map(t => h('div', { key: t.id, className: 'hw-toast', 'data-toast': true }, t.title ? h('b', null, `${t.title}: `) : null, t.message)))
   )
 }
@@ -108,22 +121,33 @@ function OsLayer() {
   return h('div', { className: 'os-layer' }, list.map(n => h('div', { key: n.id, className: 'os-toast', 'data-os-toast': true }, h('div', { className: 'ic' }, n.icon ? h('img', { src: `/art/icons/${String(n.icon).split(/[\\/]/).pop()}`, alt: '', style: { width: '100%', height: '100%', objectFit: 'cover' }, onError: e => (e.target.replaceWith(document.createTextNode('icon'))) }) : 'no icon'), h('div', null, h('div', { className: 'app' }, 'Trophy Room'), h('div', { className: 't' }, n.title), h('div', { className: 'b' }, n.body)))))
 }
 
-function Panel({ onTheme }) {
+function Panel({ onTheme, onShell }) {
   const [tier, setTier] = React.useState(2)
   const [busy, setBusy] = React.useState(false)
   const [foc, setFoc] = React.useState(true)
+  const shell = useValue($shell)
   return h(
     'div',
     { className: 'cp' },
     h('h5', null, 'Harness controls'),
     h('div', { className: 'r' }, [0, 1, 2, 3, 4].map(t => h('button', { key: t, className: tier === t ? 'on' : '', onClick: () => setTier(t) }, ['Cu', 'Ag', 'Au', 'Di', 'Ol'][t])), h('button', { onClick: () => window.__trophy.fireTier(tier) }, 'Fire unlock')),
-    h('div', { className: 'r' }, h('button', { className: busy ? 'on' : '', onClick: () => { setBusy(!busy); window.__trophy.setBusy(!busy) } }, 'Busy'), h('button', { className: foc ? 'on' : '', onClick: () => { setFoc(!foc); window.__trophy.setFocus(!foc) } }, 'Focused'), h('button', { onClick: onTheme }, 'Theme')),
+    h('div', { className: 'r' }, h('button', { className: busy ? 'on' : '', onClick: () => { setBusy(!busy); window.__trophy.setBusy(!busy) } }, 'Busy'), h('button', { className: foc ? 'on' : '', onClick: () => { setFoc(!foc); window.__trophy.setFocus(!foc) } }, 'Focused'), h('button', { onClick: onTheme }, 'Theme'), h('button', { className: shell === 'portal' ? 'on' : '', onClick: onShell }, shell === 'portal' ? 'Portal' : 'Classic')),
     h('div', { className: 'r' }, h('button', { onClick: () => host.navigate('/') }, 'Chat'), h('button', { onClick: () => host.navigate('/trophy-room') }, 'Trophy room'), h('button', { onClick: () => host.navigate('/settings') }, 'Settings'))
   )
 }
 
 function App() {
-  return h(React.Fragment, null, h(Window), h(OsLayer), !q.get('bare') && h(Panel, { onTheme: () => $theme.set($theme.get() === 'dark' ? 'light' : 'dark') }))
+  return h(
+    React.Fragment,
+    null,
+    h(Window),
+    h(OsLayer),
+    !q.get('bare') &&
+      h(Panel, {
+        onTheme: () => $theme.set($theme.get() === 'dark' ? 'light' : 'dark'),
+        onShell: () => $shell.set($shell.get() === 'portal' ? 'classic' : 'portal')
+      })
+  )
 }
 
 async function boot() {
@@ -192,6 +216,7 @@ async function boot() {
     setBusy: b => host.state.busy.set(!!b),
     setFocus: b => (focused = !!b),
     setTheme: t => $theme.set(t),
+    setShell: s => $shell.set(s),
     navigate: p => host.navigate(p),
     settingsPage: (id, sub) => $set.set({ id, sub }),
     state,

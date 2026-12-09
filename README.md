@@ -4,7 +4,7 @@
 
 **Achievements for Hermes Desktop.** Turn real work with tools, skills, profiles, scheduled jobs, plugins, and more into a collection worth keeping.
 
-Trophy Room includes **120 illustrated trophies across 18 categories**, collectible cards, animated unlock notifications, and optional sound. Progress comes from Hermes activity, not from asking a model to award points.
+Trophy Room includes **120 illustrated trophies across 18 categories**, collectible cards, animated unlock notifications, and optional sound. Progress comes from Hermes activity, not from asking a model to award points. It works in both the redesigned Hermes Desktop (1.0+) and the classic look, adopting your active theme and surfaces automatically across dark and light modes.
 
 ![The Trophy Room gallery in dark mode](docs/screenshots/release-gallery-dark.png)
 
@@ -17,6 +17,7 @@ Screenshots show the actual plugin in Hermes Desktop with demonstration progress
 - **Three places to be told.** In the app, on the window (a title-bar flash and a taskbar count badge), and as a native OS notification with the trophy picture while Hermes is in the background. Turn any of them on or off.
 - **A sound you can mute.** Hermes Synth, a five-tier chiptune sting made with Web Audio in code. There is no audio file to ship. Volume and mute are in Settings.
 - **The trophy room.** A page with a laurel progress medallion whose leaves turn gold as you unlock, tier totals, scrollable category tabs, search, filters (All, Unlocked, In progress, Locked, New), and a tile per trophy. The header follows the width of its own panel, so it holds up in a narrow side panel or split view. Greyed art for trophies you are working on, a silhouette for secret ones.
+- **Works in both Hermes Desktops.** In the redesigned Hermes Desktop (`data-shell='portal'`), Trophy Room adopts the redesign's surfaces, typography, radii, focus rings, status-bar chip styling, and tab title; in the classic look, it keeps the classic tokens. Gallery, detail modals, Full view, away collections, and Settings adapt cleanly across wide desktop, short laptop, split-pane, narrow side-panel, and touch viewports.
 - **Every trophy is a collectible card.** Open a trophy and it is a card drawn in code: the tier's metal band (a Greek key for Copper, Silver and Gold, cut facets for Diamond, iridescent scales for Olympian), the title in the Hermes wordmark face, the whole picture, the milestone, the tier ladder and its catalog number. It tilts, shimmers and dithers under the pointer, and turns over on click. Beside it, the details distinguish the earned milestone from your current total, show what remains before the next rank, and explain what counts.
 - **Effects that stay out of the way.** Gallery animations pause while a trophy detail is open, and off-screen artwork skips unnecessary rendering. The selected trophy keeps its interactive finish, with a still presentation for reduced-motion preferences.
 - **Your history comes with you.** One button imports your unlocks and progress from the bundled dashboard achievements plugin.
@@ -44,10 +45,10 @@ hermes plugins install abundantbeing/hermes-trophy-room --enable
 
 Then, in Hermes Desktop:
 
-1. Open **Capabilities → Plugins**. Use **Filters → Installed** if needed.
+1. Open **Hermes Market → Plugins** (or **Capabilities → Plugins** in Classic Desktop and Hermes 0.23.6 and earlier). Use **Filters → Installed** if needed.
 2. Select **Trophy Room** and confirm **Agent** is enabled. This runs the achievement hooks and stores progress.
 3. Enable **Desktop**. This adds the gallery, cards, notifications, and settings. The Desktop half is opt-in.
-4. Open **Achievements** in the sidebar, or run **Open Trophy Room** from the command palette.
+4. Open **Achievements** in the sidebar (or the redesigned **More / Plugins** navigation), or run **Open Trophy Room** from the command palette.
 
 Use the same Hermes profile for installation and Desktop. No additional API keys or image-generation setup are needed; the artwork is included.
 
@@ -124,11 +125,11 @@ An unlock is written to the database first, then broadcast. If Desktop is not co
 - **Reads outside its own data, only when you ask:** the "Import from the dashboard plugin" button reads `<hermes home>/plugins/hermes-achievements/state.json` and `scan_snapshot.json`, read-only.
 - **No tools, no shell commands, no background processes, no credentials.** The Python half registers hooks only. Hook callbacks never raise into the agent and never touch the approval system.
 - **No self-update, no binaries, no remote code.** Updates arrive only through Hermes (`hermes plugins update`). The pictures and sounds are plain data: webp and png files plus a synth written in code.
-- **Desktop surface:** only the documented SDK (`ctx.register`, `ctx.registerSettingsPage`, `ctx.rest`, `ctx.os.notify`, `ctx.storage`, `ctx.onEvent`), plus `navigator.setAppBadge` for the taskbar count. It does not read the app's markup or stores.
+- **Desktop surface:** only the documented SDK (`ctx.register`, `ctx.registerSettingsPage`, `ctx.rest`, `ctx.os.notify`, `ctx.storage`, `ctx.onEvent`), CSS custom properties exposed by Classic Desktop and the Hermes 1.0 redesign (`--portal-*` under `html[data-shell='portal']`), plus `navigator.setAppBadge` for the taskbar count. It does not read the app's markup or stores.
 
 ## Compatibility and known limits
 
-- Needs Hermes 0.22.0 or newer. The Desktop half feature-detects newer SDK pieces and falls back to plain elements on older builds.
+- Needs Hermes 0.22.0 or newer, and is updated for **Hermes 1.0** (both the redesigned `portal` Desktop shell and Classic Desktop). The Desktop half feature-detects newer SDK pieces and falls back to plain elements on older builds.
 - Windows is the runtime-tested platform. The plugin uses Hermes's cross-platform Desktop SDK, but macOS and Linux have not yet been runtime-verified. Taskbar badges and native notifications depend on the host and operating system.
 - Native notification sender names come from Hermes Desktop's OS registration, not the plugin. Development installations need the host application's correct name and app identity in their Windows shortcuts, macOS bundle, or Linux desktop entry.
 - Live counters for the original 60 trophies approximate the dashboard's history scan, so imported progress and live counts will not match it to the digit.
