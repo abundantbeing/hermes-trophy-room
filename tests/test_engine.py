@@ -144,10 +144,10 @@ def test_unseen_queue_and_mark_seen(home):
 
 def test_state_shape(home):
     st = engine.build_state()
-    assert st["version"] == 1 and len(st["catalog"]) == 120
-    assert st["totals"] == {"unlocked": 0, "total": 120, "by_tier": [0, 0, 0, 0, 0]}
+    assert st["version"] == 1 and len(st["catalog"]) == 132
+    assert st["totals"] == {"unlocked": 0, "total": 132, "by_tier": [0, 0, 0, 0, 0]}
     assert st["meta"]["legacy_import"] == {"available": False, "done": False}
-    assert len(st["meta"]["categories"]) == 18
+    assert len(st["meta"]["categories"]) == 19
     p = st["progress"]["let_him_cook"]
     assert set(p) == {"value", "tier", "state", "first_tier", "unlocked_at", "next"}
     assert p["tier"] == -1 and p["state"] == "locked" and p["next"] == 200

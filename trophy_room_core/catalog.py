@@ -1,4 +1,4 @@
-"""Trophy Room achievement catalog: 120 entries.
+"""Trophy Room achievement catalog: 132 entries.
 
 60 legacy entries keep the ids, names, categories, thresholds and secret flags of the dashboard
 plugin ``hermes-achievements`` by @PCinkusz (https://github.com/PCinkusz/hermes-achievements, MIT),
@@ -7,8 +7,10 @@ Live counting approximates that plugin's history scan: tool-name counts come fro
 text metrics run the same regexes over each tool call's arguments and result, and the session
 metrics come from per-session tallies.
 
-60 entries are new: six in each of ten categories (the Desktop category holds five Desktop-signal
-trophies plus the meta trophy "Trophy Hunter"). Each is earned from a real event.
+72 entries are new: six in each of ten categories (the Desktop category holds five Desktop-signal
+trophies plus the meta trophy "Trophy Hunter"), plus twelve in Team Play (multi-profile DMs,
+fan-outs, relays, Group Chats, cross-machine peers, kanban handoffs and subagent delegation).
+Each is earned from a real event.
 
 A tiered entry has five thresholds (Copper, Silver, Gold, Diamond, Olympian). A multi-condition
 entry has none: it unlocks once, at the Gold tier, when every requirement is met.
@@ -30,6 +32,7 @@ GLYPHS = frozenset(
 DISTINCT_METRICS = frozenset({
     "distinct_model_count", "distinct_provider_count", "platforms", "profiles", "skills_touched",
     "mcp_servers", "tools_ever", "ext_tools", "cron_jobs", "pages", "bot_days",
+    "a2a_profiles", "kanban_assignees",
 })
 # Metrics stored as a running maximum rather than a sum, besides every ``max_*`` metric.
 MAX_METRICS = frozenset({"plugin_count"})
@@ -54,6 +57,11 @@ METRIC_LABELS = {
     "image_generate_calls": "images generated",
     "video_generate_calls": "videos generated",
     "tts_calls": "text-to-speech or voice tool calls",
+    "a2a_round_trips": "bot-to-bot replies completed",
+    "a2a_profiles": "distinct profiles in bot-to-bot exchanges",
+    "a2a_fanouts": "multi-teammate fan-out messages (3+ targets)",
+    "a2a_relays": "bot-to-bot relay handoffs",
+    "room_member_turns": "bot turns inside Group Chats",
 }
 
 
@@ -234,6 +242,25 @@ NEW: list[dict[str, Any]] = [
             [("image_generate_calls", 10, "images generated"), ("video_generate_calls", 3, "videos generated"), ("tts_calls", 5, "text-to-speech calls")]),
     _nmulti("auteur", "Auteur", "Ten videos and fifty images in: you are making a body of work.", "Media & Voice", "laurel",
             [("video_generate_calls", 10, "videos generated"), ("image_generate_calls", 50, "images generated")], secret=True),
+
+    # ---- Team Play ----
+    _ntier("first_contact", "First Contact", "Get two Hermes profiles talking and answering each other.", "Team Play", "chat", "a2a_round_trips", [1, 10, 50, 200, 1000], "Bot-to-bot messages answered"),
+    _ntier("switchboard", "Switchboard", "Connect a roster of distinct profiles through bot-to-bot exchanges.", "Team Play", "nodes", "a2a_profiles", [2, 3, 5, 8, 12], "Distinct profiles in bot-to-bot exchanges"),
+    _ntier("conference_call", "Conference Call", "Reach three or more teammates in a single message_agent fan-out.", "Team Play", "bell", "a2a_fanouts", [1, 5, 20, 60, 150], "Fan-out calls to 3+ teammates at once"),
+    _ntier("telephone_game", "Telephone Game", "Receive a message from one teammate and pass the work to another.", "Team Play", "branch", "a2a_relays", [1, 5, 20, 60, 150], "Relay turns messaging a different teammate"),
+    _ntier("water_cooler", "Water Cooler", "Let teammates hold a continuous back-and-forth with no human in between.", "Team Play", "moon", "max_a2a_streak", [3, 6, 12, 25, 50], "Consecutive bot-to-bot turns in one Bot Chat"),
+    _ntier("long_distance", "Long Distance", "Message a teammate running on another machine or peer gateway.", "Team Play", "globe", "a2a_peer_dms", [1, 10, 50, 200, 1000], "Cross-machine teammate messages"),
+    _ntier("writers_room", "Writers' Room", "Let multiple bots collaborate inside Hermes Group Chats.", "Team Play", "feather", "room_member_turns", [10, 50, 200, 800, 3000], "Bot turns taken inside Group Chats"),
+    _ntier("staffing_agency", "Staffing Agency", "Dispatch kanban tasks across a roster of distinct worker profiles.", "Team Play", "board", "kanban_assignees", [2, 3, 5, 8, 12], "Distinct profiles assigned kanban tasks"),
+    _ntier("middle_management", "Middle Management", "Take a teammate's DM, delegate two or more subagents, and report back.", "Team Play", "crown", "a2a_delegated_turns", [1, 5, 20, 60, 150], "Bot DM turns that delegate 2+ subagents and reply"),
+    _ntier("ouroboros", "Ouroboros", "Two bots that would not stop talking until the loop guard stepped in.", "Team Play", "hourglass", "a2a_loop_guard", [1, 3, 10, 30, 100], "Bot chains halted by the hop-cap loop guard", secret=True),
+    _ntier("unsend", "Unsend", "Pull back a queued teammate message before it lands.", "Team Play", "key", "a2a_cancels", [1, 3, 10, 25, 60], "Queued teammate DMs withdrawn with cancel", secret=True),
+    _nmulti("full_ensemble", "Full Ensemble", "DMs, fan-outs, relays, and Group Chats working together as one team.", "Team Play", "laurel",
+            [("a2a_round_trips", 25, "bot-to-bot replies completed"),
+             ("a2a_profiles", 3, "distinct profiles in bot-to-bot exchanges"),
+             ("a2a_fanouts", 1, "multi-teammate fan-out messages (3+ targets)"),
+             ("a2a_relays", 1, "bot-to-bot relay handoffs"),
+             ("room_member_turns", 10, "bot turns inside Group Chats")]),
 ]
 
 CATALOG: list[dict[str, Any]] = LEGACY + NEW

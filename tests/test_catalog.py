@@ -19,23 +19,25 @@ LEGACY_IDS = {
     "weekend_warrior", "night_shift_operator", "cache_hit_appreciator",
 }
 NEW_CATEGORIES = ["Skills & Learning", "Memory", "Profiles & Bots", "Cron & Automation", "Plugins & MCP",
-                  "Desktop", "Messaging", "Kanban & Subagents", "Browser & Computer Use", "Media & Voice"]
+                  "Desktop", "Messaging", "Kanban & Subagents", "Browser & Computer Use", "Media & Voice",
+                  "Team Play"]
 
 
 def test_counts():
-    assert len(cat.CATALOG) == 120
-    assert len(cat.LEGACY) == 60 and len(cat.NEW) == 60
-    assert len({a["id"] for a in cat.CATALOG}) == 120
+    assert len(cat.CATALOG) == 132
+    assert len(cat.LEGACY) == 60 and len(cat.NEW) == 72
+    assert len({a["id"] for a in cat.CATALOG}) == 132
 
 
 def test_legacy_ids_are_the_dashboard_ids():
     assert {a["id"] for a in cat.LEGACY} == LEGACY_IDS
 
 
-def test_new_categories_have_six_each():
+def test_new_categories_have_expected_counts():
     counts = Counter(a["category"] for a in cat.NEW)
     assert sorted(counts) == sorted(NEW_CATEGORIES)
-    assert set(counts.values()) == {6}
+    assert counts["Team Play"] == 12
+    assert all(v == 6 for k, v in counts.items() if k != "Team Play")
 
 
 def test_thresholds_five_ascending_or_multi():
@@ -68,8 +70,8 @@ def test_kinds_follow_metric_type():
 
 
 def test_secret_flags_and_categories():
-    assert sum(1 for a in cat.CATALOG if a["secret"]) >= 10
-    assert len(cat.CATEGORIES) == 18
+    assert sum(1 for a in cat.CATALOG if a["secret"]) >= 12
+    assert len(cat.CATEGORIES) == 19
 
 
 def test_tier_helpers():

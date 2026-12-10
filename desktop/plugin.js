@@ -220,6 +220,13 @@ const EN = {
   dReplay: 'Replay the away summary',
   dReplayHelp: 'Open the collectible cards from your last away-unlock collection.',
   dReplayBtn: 'Replay',
+  dTeamScan: 'Count Bot Mode across all my profiles',
+  dTeamScanHelp: "Reads message headers from each profile's history on this machine; never stores message text.",
+  dTeamScanBtn: 'Scan now',
+  dTeamScanRunning: 'Scanning...',
+  dTeamScanDone: (p, e) => (e ? `Scanned ${p} profile${p === 1 ? '' : 's'} (${e} Team Play event${e === 1 ? '' : 's'} found).` : `Scanned ${p} profile${p === 1 ? '' : 's'}. No new Bot Mode activity.`),
+  dTeamScanOff: 'Cross-profile Bot Mode scanning turned off.',
+  dTeamScanFail: 'Profile scan failed. Check that the Trophy Room backend is updated.',
   awayTitle: 'While you were away',
   awayCount: n => `${n} ${n === 1 ? 'trophy' : 'trophies'} unlocked`,
   awayHelp: 'Flip a card to see its back, or open Full view for a closer look.',
@@ -4656,7 +4663,35 @@ function DataPage() {
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [replaying, setReplaying] = useState(false)
+  const [scanning, setScanning] = useState(false)
   const st = q.data
+  const teamScan = st?.meta?.team_scan || { enabled: false, last_scan: null, profiles_scanned: 0 }
+  const toggleTeamScan = async next => {
+    setScanning(true)
+    try {
+      const r = await rest('/team-scan', { method: 'POST', body: { enabled: !!next } })
+      await queryClient.invalidateQueries({ queryKey: KEY_STATE })
+      if (!next) setMsg(t('dTeamScanOff'))
+      else setMsg(t('dTeamScanDone', r?.scan?.profiles ?? 0, r?.scan?.events ?? 0))
+    } catch {
+      setMsg(t('dTeamScanFail'))
+    }
+    setScanning(false)
+  }
+  const doTeamScan = async () => {
+    setScanning(true)
+    try {
+      const r = await rest('/scan', { method: 'POST', body: {} })
+      if (r && r.ok === false) setMsg(r.error || t('dTeamScanFail'))
+      else {
+        setMsg(t('dTeamScanDone', r?.profiles ?? 0, r?.events ?? 0))
+        await queryClient.invalidateQueries({ queryKey: KEY_STATE })
+      }
+    } catch {
+      setMsg(t('dTeamScanFail'))
+    }
+    setScanning(false)
+  }
   const doImport = async () => {
     setBusy(true)
     try {
@@ -4690,6 +4725,16 @@ function DataPage() {
     (!Dialog || !DialogContent) && h(AwayHost, { inline: true }),
     h('div', { className: 'tr-muted' }, st ? t('dCounts', st.totals?.unlocked ?? 0, st.totals?.total ?? 0, st.unseen?.length ?? 0) : t('loading')),
     h(Row, { title: t('dImport'), help: imp && !imp.available ? `${t('dImportHelp')} ${t('dImportNone')}` : t('dImportHelp') }, h(Button, { variant: 'outline', size: 'sm', disabled: busy || (imp && !imp.available), onClick: doImport }, t('dImportBtn'))),
+    h(
+      Row,
+      { title: t('dTeamScan'), help: t('dTeamScanHelp') },
+      h(
+        'div',
+        { className: 'tr-test' },
+        h(Switch, { checked: !!teamScan.enabled, disabled: scanning, onCheckedChange: v => void toggleTeamScan(!!v), 'aria-label': t('dTeamScan') }),
+        h(Button, { variant: 'outline', size: 'sm', disabled: scanning || !teamScan.enabled, onClick: doTeamScan }, scanning ? t('dTeamScanRunning') : t('dTeamScanBtn'))
+      )
+    ),
     h(Row, { title: t('dReplay'), help: t('dReplayHelp') }, h(Button, { variant: 'outline', size: 'sm', disabled: replaying, onClick: () => { setReplaying(true); void awaySummary(true).finally(() => setReplaying(false)) } }, t('dReplayBtn'))),
     h(Row, { title: t('dReset'), help: t('dResetHelp') }, h(Button, { variant: 'destructive', size: 'sm', onClick: () => setConfirm(true) }, t('dResetBtn'))),
     msg && h('div', { className: 'tr-note', role: 'status' }, msg),

@@ -53,7 +53,7 @@ const E = [
 const tierOf = (v, th) => (th.length ? th.reduce((t, x, i) => (v >= x ? i : t), -1) : v >= 100 ? 2 : -1)
 
 export function makeFixture({ unseen = 0, legacyAvailable = true, artAll = false } = {}) {
-  const mem = { seen: false, signals: [], imported: false, resets: 0, unseen: [] }
+  const mem = { seen: false, signals: [], imported: false, resets: 0, unseen: [], teamScan: false }
   const base = E.map(([id, name, category, glyph, source, thresholds, how, value, secret]) => ({ id, name, category, glyph, source, thresholds, how, value, secret: !!secret }))
   const best = base.filter(c => tierOf(c.value, c.thresholds) >= 0)
   for (let i = 0; i < unseen; i++) {
@@ -92,7 +92,7 @@ export function makeFixture({ unseen = 0, legacyAvailable = true, artAll = false
       progress,
       totals: { unlocked, total: base.length, by_tier: by },
       unseen: mem.unseen,
-      meta: { legacy_import: { available: legacyAvailable, done: mem.imported }, categories: [...new Set(base.map(c => c.category))] }
+      meta: { legacy_import: { available: legacyAvailable, done: mem.imported }, team_scan: { enabled: mem.teamScan, last_scan: mem.teamScan ? 1782510295 : null, profiles_scanned: mem.teamScan ? 2 : 0 }, categories: [...new Set(base.map(c => c.category))] }
     }
   }
   const realArt = id =>
@@ -118,6 +118,14 @@ export function makeFixture({ unseen = 0, legacyAvailable = true, artAll = false
     if (method === 'POST' && path === '/import-legacy') {
       mem.imported = true
       return legacyAvailable ? { ok: true, imported: 55, already: 0, source: 'fixture' } : { ok: false, error: 'no dashboard data found' }
+    }
+    if (method === 'POST' && path === '/team-scan') {
+      mem.teamScan = !!body?.enabled
+      return { ok: true, enabled: mem.teamScan, scan: { ran: mem.teamScan, profiles: mem.teamScan ? 2 : 0, events: mem.teamScan ? 4 : 0, unlocked: [] } }
+    }
+    if (method === 'POST' && path === '/scan') {
+      if (!mem.teamScan) return { ok: false, error: 'Enable cross-profile Bot Mode scanning first.' }
+      return { ok: true, ran: true, profiles: 2, events: 4, unlocked: [] }
     }
     if (method === 'POST' && path === '/reset') {
       mem.resets++

@@ -182,6 +182,10 @@ class Store:
     def meta_set(conn: sqlite3.Connection, key: str, value: str) -> None:
         conn.execute("INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, value))
 
+    @staticmethod
+    def meta_set_once(conn: sqlite3.Connection, key: str, value: str) -> None:
+        conn.execute("INSERT OR IGNORE INTO meta(key,value) VALUES(?,?)", (key, value))
+
     # -- per-session tallies --------------------------------------------------
     def session_get(self, session_id: str) -> Optional[dict[str, Any]]:
         rows = self._read("SELECT data FROM session_stats WHERE session_id=?", (session_id,))

@@ -133,7 +133,7 @@ def test_api_state_and_seen(client, home):
     r = client.get(f"{B}/state")
     assert r.status_code == 200
     s = r.json()
-    assert s["version"] == 1 and len(s["catalog"]) == 120 and s["unseen"] == []
+    assert s["version"] == 1 and len(s["catalog"]) == 132 and s["unseen"] == []
     from trophy_room_core.engine import Changes
     engine.apply(Changes(sums={"skill_created": 1, "memory_tool_calls": 5}))
     s = client.get(f"{B}/state").json()

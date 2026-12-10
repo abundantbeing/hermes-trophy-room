@@ -29,6 +29,7 @@ class Changes:
     maxes: dict[str, int] = field(default_factory=dict)
     distinct: list[tuple[str, str]] = field(default_factory=list)
     sessions: dict[str, dict[str, Any]] = field(default_factory=dict)
+    meta_once: dict[str, str] = field(default_factory=dict)
     prune: bool = False  # trim old per-session tallies
     tries: int = 0  # failed write attempts so far (the hooks layer retries)
 
@@ -47,7 +48,7 @@ class Changes:
         return set(self.sums) | set(self.maxes) | {m for m, _ in self.distinct}
 
     def empty(self) -> bool:
-        return not (self.sums or self.maxes or self.distinct or self.sessions or self.prune)
+        return not (self.sums or self.maxes or self.distinct or self.sessions or self.meta_once or self.prune)
 
 
 def _metric_values(store: Store, metrics: set[str], total_unlocked: int) -> dict[str, int]:
@@ -162,6 +163,8 @@ def apply(changes: Changes, seen: int = 0, do_broadcast: bool = True, store: Opt
             Store.distinct_add(conn, m, v)
         for sid, data in changes.sessions.items():
             Store.session_put(conn, sid, data)
+        for mk, mv in changes.meta_once.items():
+            Store.meta_set_once(conn, mk, mv)
         if changes.prune:
             Store.session_prune(conn)
         ids: list[str] = []
@@ -258,6 +261,7 @@ def build_state(store: Optional[Store] = None) -> dict[str, Any]:
                              "unlocked_at": first[a["id"]][1] if a["id"] in first else None,
                              "next": nxt}
     legacy_file = _legacy_state_path()
+    team_scan_meta = _team_scan_meta(store)
     return {
         "version": 1,
         "catalog": catalog_out,
@@ -266,8 +270,17 @@ def build_state(store: Optional[Store] = None) -> dict[str, Any]:
         "unseen": store.unseen(),
         "meta": {"legacy_import": {"available": bool(legacy_file and legacy_file.exists()),
                                    "done": store.meta_get("legacy_import_done") is not None},
+                 "team_scan": team_scan_meta,
                  "categories": cat.CATEGORIES},
     }
+
+
+def _team_scan_meta(store: Store) -> dict[str, Any]:
+    try:
+        from .profile_scan import meta_info
+        return meta_info(store)
+    except Exception:
+        return {"enabled": False, "last_scan": None, "profiles_scanned": 0}
 
 
 def _legacy_state_path():
