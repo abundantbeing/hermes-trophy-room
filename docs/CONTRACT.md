@@ -21,7 +21,7 @@ docs/                       contract, art style, brand and screenshots
 ## Rules both halves obey (catalog admission)
 No network calls, no telemetry, no binaries, no eval, no self-update, no `.pyc`.
 Python reads secrets never. Desktop uses only the SDK surface: no `document.querySelector` on app markup, no `window.hermesDesktop`, no body MutationObserver, no prototype patching.
-Reads outside the plugin's own data are opt-in and disclosed: (1) "Import from the dashboard plugin" reads `<hermes home>/plugins/hermes-achievements/state.json` + `scan_snapshot.json`; nothing else outside our data.
+Reads outside the plugin's own data are opt-in and disclosed: (1) "Import from the dashboard plugin" reads `<hermes home>/plugins/hermes-achievements/state.json` + `scan_snapshot.json`; (2) "Count Bot Mode across all my profiles" (default off) reads Bot Mode message headers and hosted room turn markers from `<hermes root>/profiles/*/state.db` and `<hermes root>/state.db` in SQLite read-only mode (`mode=ro`) and never stores message text. Nothing else outside our data is read.
 No emoji or em dashes in UI strings. Square corners (3px), brand look from design/index.html.
 
 ## Glyph keys (the only icon keys the catalog may use; desktop draws every one)
@@ -43,9 +43,9 @@ shield scroll bug plug puzzle book brain cloud bolt lock rocket branch container
               "requirements":[{"label":"Terminal calls in one session","gte":180}]  // multi_condition only, else null
              }],
  "progress": {"let_him_cook":{"value":2100,"tier":2,"state":"unlocked|discovered|locked|secret","first_tier":2,"unlocked_at":1782510295,"next":3000}},
- "totals": {"unlocked":55,"total":120,"by_tier":[14,15,13,8,5]},
+ "totals": {"unlocked":55,"total":132,"by_tier":[14,15,13,8,5]},
  "unseen": [{"id":"let_him_cook","tier":2,"at":1782510295}],
- "meta": {"legacy_import": {"available": true, "done": false}, "categories": ["Agent Autonomy", "..."]}
+ "meta": {"legacy_import": {"available": true, "done": false}, "team_scan": {"enabled": false, "last_scan": null, "profiles_scanned": 0}, "categories": ["Agent Autonomy", "..."]}
 }
 ```
 Secret + state "secret": the entry is still in `catalog` but `name`/`description`/`how` are replaced by "Secret trophy"/hint text and `glyph` is "star", until its first related signal (then state becomes "discovered").
@@ -54,6 +54,8 @@ Secret + state "secret": the entry is still in `catalog` but `name`/`description
 `POST /seen` body `{"ids":["x"]}` (omit ids = all) -> `{"ok":true}`  marks the unseen queue as seen.
 `POST /signal` body `{"key":"trophy_room_open"|"profile_seen"|"plugin_count"|"page_visit","value":...}` -> `{"ok":true}`  Desktop-observed signals, whitelisted keys only.
 `POST /import-legacy` -> `{"ok":true,"imported":55,"already":0,"source":"<path>"}`  imports unlocks and progress from the dashboard plugin, marks them seen, never fires pop-ups.
+`POST /team-scan` body `{"enabled":true|false}` -> `{"ok":true,"enabled":true,"scan":{...}}`  toggles the opt-in cross-profile Bot Mode history scanner (default off).
+`POST /scan` body `{"enable":false}` -> `{"ok":true,"ran":true,"profiles":3,"events":4,"unlocked":[]}`  runs an immediate incremental scan when enabled.
 `POST /reset` body `{"confirm":"reset"}` -> `{"ok":true}`  clears our data only.
 `GET /art/{id}` -> `{"uri":"data:image/webp;base64,..."|null,"icon_path":"C:\\...\\art\\icons\\id.png"|null}`  looks for `art/{id}.webp|png|jpg|jpeg`; `null` when absent (desktop draws the glyph placeholder).
 `GET /art-index` -> `{"ids":["let_him_cook", ...]}`  ids that have real art.

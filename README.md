@@ -4,7 +4,7 @@
 
 **Achievements for Hermes Desktop.** Turn real work with tools, skills, profiles, scheduled jobs, plugins, and more into a collection worth keeping.
 
-Trophy Room includes **120 illustrated trophies across 18 categories**, collectible cards, animated unlock notifications, and optional sound. Progress comes from Hermes activity, not from asking a model to award points. It works in both the redesigned Hermes Desktop (1.0+) and the classic look, adopting your active theme and surfaces automatically across dark and light modes.
+Trophy Room includes **132 illustrated trophies across 19 categories** (including **Team Play** for Bot Mode DMs, fan-outs, relays, Group Chats, cross-machine peers, and kanban handoffs), collectible cards, animated unlock notifications, and optional sound. Progress comes from Hermes activity, not from asking a model to award points. It works in both the redesigned Hermes Desktop (1.0+) and the classic look, adopting your active theme and surfaces automatically across dark and light modes.
 
 ![The Trophy Room gallery in dark mode](docs/screenshots/release-gallery-dark.png)
 
@@ -12,7 +12,8 @@ Screenshots show the actual plugin in Hermes Desktop with demonstration progress
 
 ## What you get
 
-- **A collection with progression.** Copper, Silver, Gold, Diamond, and Olympian ranks, plus goal-based trophies with their own requirements. Eighteen trophies stay secret until you discover them.
+- **A collection with progression.** Copper, Silver, Gold, Diamond, and Olympian ranks, plus goal-based trophies with their own requirements. Twenty trophies stay secret until you discover them.
+- **Team Play for multi-profile bots.** Twelve dedicated trophies reward getting Hermes profiles to work together: agent-to-agent DMs, 3+ teammate fan-outs, bot-to-bot relays, back-and-forth Bot Chat streaks, cross-machine peer DMs, Group Chats, kanban worker handoffs, delegated subagent relays, plus two secret trophies (Loop Guard and Unsend) and the Full Ensemble capstone. Live hooks track the default profile automatically, and an opt-in read-only scanner in **Settings → Data** can count Bot Mode exchanges across all local profiles without ever storing message text.
 - **A pop-up with presence.** Three looks: Podium (drops from the title bar), Tile (a picture that unfolds into a strip) and Card (the big moment). With the default `auto` look, small tiers get a Tile, Gold and Diamond a Podium, and Olympian a full Card. Bigger tiers add a shine, sparks and rays.
 - **Three places to be told.** In the app, on the window (a title-bar flash and a taskbar count badge), and as a native OS notification with the trophy picture while Hermes is in the background. Turn any of them on or off.
 - **A sound you can mute.** Hermes Synth, a five-tier chiptune sting made with Web Audio in code. There is no audio file to ship. Volume and mute are in Settings.
@@ -66,6 +67,7 @@ The same switches apply in the Hermes web app, which loads Desktop plugins too.
 - **Share an earned trophy** from its detail view. Pick the post image (the card beside the facts, 1600 x 900) or the card alone, preview it, then save its PNG. Image copying and native file sharing appear when your host supports them; nothing is posted automatically.
 - **Settings** live in Settings, Plugins, Trophy Room: General (look, place, smallest tier that pops up), Notifications, Sound and Data.
 - **Replay your away unlocks** in Settings, Plugins, Trophy Room, Data. Replay opens the cards from your last away collection, even after its notifications have been dismissed. Collections are kept separately for each profile. If no collection has been saved yet, **View recent trophies** opens your three most recently earned cards instead.
+- **Count Bot Mode across all profiles** in Settings, Plugins, Trophy Room, Data. Off by default; turn it on to read Bot Mode message headers incrementally from each local profile's history (strictly read-only, never stores message text), and click **Scan now** any time to check immediately.
 - **Import your old progress** in Settings, Plugins, Trophy Room, Data. It reads the dashboard plugin's files, never writes them, and never fires pop-ups for what you already earned.
 
 ### Recent trophies and away collections
@@ -78,9 +80,15 @@ The history icon opens the latest three earned cards. Away notifications open th
 
 ![Trophy Room appearance and notification settings](docs/screenshots/release-settings.png)
 
+### Team Play
+
+Twelve new trophies celebrate getting Hermes profiles to collaborate through Bot Mode DMs, fan-outs, relays, Group Chats, cross-machine peers, kanban worker handoffs, and delegated subagent chains.
+
+![Team Play trophies in the redesigned Hermes Desktop](docs/screenshots/release-team-play.png)
+
 ### Light and dark
 
-![The Trophy Room gallery in light mode](docs/screenshots/release-gallery-light.png)
+![The Trophy Room gallery in the redesigned Hermes Desktop, light mode](docs/screenshots/redesign-gallery-light.png)
 
 ### Where pop-ups can appear
 
@@ -91,9 +99,9 @@ Desktop plugins can only add UI through the SDK's mount points, so the in-app po
 | Origin | Categories | Trophies |
 |---|---|---|
 | Original, from the dashboard plugin | Agent Autonomy, Debugging Chaos, Vibe Coding, Hermes Native, Research/Web, Tool Mastery, Model Lore, Lifestyle | 60 |
-| New | Skills & Learning, Memory, Profiles & Bots, Cron & Automation, Plugins & MCP, Desktop, Messaging, Kanban & Subagents, Browser & Computer Use, Media & Voice | 60 |
+| New | Skills & Learning, Memory, Profiles & Bots, Cron & Automation, Plugins & MCP, Desktop, Messaging, Kanban & Subagents, Browser & Computer Use, Media & Voice, Team Play | 72 |
 
-The 60 original trophies keep their ids, so unlock state carries over. Live counting is an approximation of the dashboard plugin's history scan: tool counts come from tool calls, and the text-based counters (errors, tracebacks, git, models and so on) look at each tool call's arguments and result. The 60 new trophies count real events only: tool names, session starts, kanban hooks, cron runs, compactions, and a few signals the Desktop half sends (opening the trophy room, profiles seen, pages visited).
+The 60 original trophies keep their ids, so unlock state carries over. Live counting is an approximation of the dashboard plugin's history scan: tool counts come from tool calls, and the text-based counters (errors, tracebacks, git, models and so on) look at each tool call's arguments and result. The 72 new trophies count real events only: tool names, session starts, Bot Mode `message_agent` DMs, Group Chat member activity, kanban hooks, cron runs, compactions, and a few signals the Desktop half sends (opening the trophy room, profiles seen, pages visited).
 
 Some trophies are a single goal, like Hat Trick, and show percent progress with a requirements list instead of five tiers.
 
@@ -122,7 +130,7 @@ An unlock is written to the database first, then broadcast. If Desktop is not co
 
 - **No telemetry, analytics, or third-party service integration.** The Desktop UI communicates with your configured Hermes backend through the plugin SDK. If you use a remote Hermes backend, those requests go to that backend.
 - **Stored data:** unlock progress in `<hermes home>/plugin-data/trophy-room/data.db`, which survives plugin updates. Desktop preferences (look, place, volume) are stored in the app's own plugin storage on your machine.
-- **Reads outside its own data, only when you ask:** the "Import from the dashboard plugin" button reads `<hermes home>/plugins/hermes-achievements/state.json` and `scan_snapshot.json`, read-only.
+- **Reads outside its own data, only when you ask:** (1) the "Import from the dashboard plugin" button reads `<hermes home>/plugins/hermes-achievements/state.json` and `scan_snapshot.json`, read-only; (2) the opt-in "Count Bot Mode across all my profiles" toggle (off by default) reads Bot Mode message headers and hosted room turn markers from `<hermes root>/profiles/*/state.db` and `<hermes root>/state.db` in SQLite read-only mode (`mode=ro`) and never stores message content.
 - **No tools, no shell commands, no background processes, no credentials.** The Python half registers hooks only. Hook callbacks never raise into the agent and never touch the approval system.
 - **No self-update, no binaries, no remote code.** Updates arrive only through Hermes (`hermes plugins update`). The pictures and sounds are plain data: webp and png files plus a synth written in code.
 - **Desktop surface:** only the documented SDK (`ctx.register`, `ctx.registerSettingsPage`, `ctx.rest`, `ctx.os.notify`, `ctx.storage`, `ctx.onEvent`), CSS custom properties exposed by Classic Desktop and the Hermes 1.0 redesign (`--portal-*` under `html[data-shell='portal']`), plus `navigator.setAppBadge` for the taskbar count. It does not read the app's markup or stores.

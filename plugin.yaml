@@ -1,10 +1,10 @@
 name: trophy-room
-version: "0.1.1"
+version: "0.2.0"
 manifest_version: 2
 description: >-
-  Achievements for Hermes Desktop. 120 illustrated trophies earned from real Hermes work (tools,
-  skills, profiles, cron, plugins, messaging, kanban, media), collectible cards with five tiers,
-  animated unlock pop-ups with a synth sting, and optional OS notifications.
+  Achievements for Hermes Desktop. 132 illustrated trophies earned from real Hermes work (tools,
+  skills, profiles, Team Play, cron, plugins, messaging, kanban, media), collectible cards with
+  five tiers, animated unlock pop-ups with a synth sting, and optional OS notifications.
 author: abundantbeing
 license: MIT
 homepage: https://github.com/abundantbeing/hermes-trophy-room
@@ -14,8 +14,10 @@ provides_hooks:
   - post_tool_call
   - on_session_start
   - on_session_end
+  - pre_llm_call
   - post_llm_call
   - post_compaction
+  - on_room_member_activity
   - kanban_task_completed
   - kanban_task_claimed
   - kanban_task_blocked
