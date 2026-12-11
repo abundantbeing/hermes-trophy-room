@@ -47,6 +47,19 @@ const SearchField =
 const ConfirmDialog = sdk.ConfirmDialog
 const { Popover, PopoverContent, PopoverTrigger, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } = sdk
 const cn = sdk.cn || ((...a) => a.filter(Boolean).join(' '))
+const usePortalShellHook = typeof sdk.usePortalShell === 'function' ? sdk.usePortalShell : null
+function usePortalShell() {
+  return usePortalShellHook ? !!usePortalShellHook() : false
+}
+const $fallbackViewport = atom(null)
+const $viewportAtom = host?.state?.viewport || $fallbackViewport
+function useViewport() {
+  const vp = useValue($viewportAtom)
+  if (vp && typeof vp.width === 'number' && typeof vp.height === 'number') return vp
+  const width = typeof window === 'undefined' ? 1280 : window.innerWidth
+  const height = typeof window === 'undefined' ? 800 : window.innerHeight
+  return { width, height, narrow: width < 640 }
+}
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -2288,45 +2301,44 @@ const CSS = `
 @keyframes tr-pop-in{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes tr-pop-copy{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.tr-card,.tr-card *,.tr-chip,.tr-anchor,.tr-glints i,.tr-glints b,.tr-glints:before,.tr-glints:after,.tr-ac,.tr-ac-im:before,.tr-bar i,.tr-tier-stat,.tr-refresh-btn svg,.tr-dialog,.tr-inline,.tr-dlg-halo,.tr-dlg-burst,.tr-dlg-pbar i,.tr-dlg-in>*,.tr-tc-wait,.tr-art-wait{animation:none!important}.tr-tc-inner{transition:none}.tr-dialog,.tr-inline,.tr-big{mask-image:none}.tr-card .shine,.tr-card .spark,.tr-card .rays,.tr-art-foil,.tr-dlg-burst{display:none}.tr-ac,.tr-ac .tr-art,.tr-ac .tr-art-foil,.tr-ac-im:after,.tr-ac:after,.tr-dlg-im,.tr-dlg-col:after{transition:none!important}.tr-ac:hover,.tr-ac:focus-visible,.tr-ac:active,.tr-ac:hover .tr-art,.tr-ac:hover .tr-art-foil,.tr-dlg-col:hover .tr-dlg-im{transform:none}}
-/* redesigned Hermes Desktop (portal shell) */
-:root[data-shell='portal'] .tr-page{font-family:var(--portal-font-body,inherit);font-size:var(--portal-type-body-size,.875rem);letter-spacing:var(--portal-tracking-ui,.01em);color:var(--portal-text-primary,var(--ui-text-primary,inherit));scrollbar-color:var(--portal-stroke-control,var(--ui-stroke-secondary,#8884)) transparent}
-:root[data-shell='portal'][data-hermes-glass] .tr-page{background:transparent}
-:root[data-shell='portal'] .tr-eyebrow,:root[data-shell='portal'] .tr-tabs button,:root[data-shell='portal'] .tr-ac-cat,:root[data-shell='portal'] .tr-ac-pn,:root[data-shell='portal'] .tr-refresh-status,:root[data-shell='portal'] .tr-tag,:root[data-shell='portal'] .tr-tier-label,:root[data-shell='portal'] .tr-tier-rank,:root[data-shell='portal'] .tr-dlg-tier,:root[data-shell='portal'] .tr-dlg-milestone-label,:root[data-shell='portal'] .tr-dlg-rule h5,:root[data-shell='portal'] .tr-ladder>div,:root[data-shell='portal'] .tr-away-caption>span,:root[data-shell='portal'] .tr-look{font-family:var(--portal-font-signal,var(--portal-font-mono,var(--font-mono,ui-monospace,monospace)))}
-:root[data-shell='portal'] .tr-eyebrow{font-size:var(--portal-type-caption-size,.75rem);letter-spacing:var(--portal-tracking-caption,.06em);color:var(--portal-text-tertiary,var(--ui-text-tertiary,#888))}
-:root[data-shell='portal'] .tr-h1,:root[data-shell='portal'] .tr-tabs button,:root[data-shell='portal'] .tr-dlg-description,:root[data-shell='portal'] .tr-dlg-milestone-label,:root[data-shell='portal'] .tr-dlg-milestone-context,:root[data-shell='portal'] .tr-dlg-next,:root[data-shell='portal'] .tr-dlg-rule h5,:root[data-shell='portal'] .tr-dlg-rule p,:root[data-shell='portal'] .tr-req,:root[data-shell='portal'] .tr-away-heading p,:root[data-shell='portal'] .tr-share-head p,:root[data-shell='portal'] .tr-share-status{color:var(--portal-text-secondary,var(--ui-text-secondary,#aaa))}
-:root[data-shell='portal'] .tr-muted,:root[data-shell='portal'] .tr-empty,:root[data-shell='portal'] .tr-share-format,:root[data-shell='portal'] .tr-note{color:var(--portal-text-tertiary,var(--ui-text-tertiary,#888))}
-:root[data-shell='portal'] .tr-category-nav{border-bottom-color:var(--portal-stroke-hairline,var(--ui-stroke-secondary,#8883))}
-:root[data-shell='portal'] .tr-tabs button:hover,:root[data-shell='portal'] .tr-tabs button[aria-selected=true]{color:var(--portal-text-primary,var(--ui-text-primary,inherit))}
-:root[data-shell='portal'] .tr-refresh-btn,:root[data-shell='portal'] .tr-tab-arrow{border-radius:var(--portal-radius-control,3px);color:var(--portal-text-secondary,var(--ui-text-secondary,inherit))}
-:root[data-shell='portal'] .tr-refresh-btn:hover:not(:disabled),:root[data-shell='portal'] .tr-tab-arrow:hover:not(:disabled){color:var(--portal-text-primary,var(--ui-text-primary,inherit));background:var(--portal-surface-control-hover,var(--chrome-action-hover,#8882))!important}
-:root[data-shell='portal'] .tr-refresh-btn:active:not(:disabled),:root[data-shell='portal'] .tr-tab-arrow:active:not(:disabled){background:var(--portal-surface-control-pressed,var(--chrome-action-hover,#8882))!important}
-:root[data-shell='portal'] .tr-ac{border-radius:var(--portal-radius-tile,12px)}
-:root[data-shell='portal'] .tr-ac:not([data-tier]){background:var(--portal-surface-collection,var(--portal-surface-card,var(--ui-bg-quaternary,#8881)));border-color:var(--portal-stroke-hairline,var(--ui-stroke-secondary,#8883))}
-:root[data-shell='portal'] .tr-ac:not([data-tier]):hover,:root[data-shell='portal'] .tr-ac:not([data-tier]):focus-visible{background:var(--portal-surface-row-hover,var(--portal-surface-collection,var(--ui-bg-quaternary,#8881)))}
-:root[data-shell='portal'] .tr-tag{border-radius:var(--portal-radius-chip,2px);letter-spacing:var(--portal-tracking-chip,.04em)}
-:root[data-shell='portal'] .tr-inline{border-radius:var(--portal-radius-card,4px);background:var(--portal-surface-card,var(--ui-bg-quaternary,#8881));border-color:var(--portal-stroke-hairline,var(--ui-stroke-secondary,#8883))}
-:root[data-shell='portal'] .tr-dialog{--tr-dlg-bg:var(--portal-surface-elevated,var(--ui-bg-elevated,#0D0D1E));border-radius:var(--portal-radius-floating,8px);border-color:var(--portal-stroke-floating,var(--ui-stroke-secondary,#8883));box-shadow:var(--portal-shadow-floating,0 24px 56px rgba(0,0,20,.68));font-family:var(--portal-font-body,inherit)}
-:root[data-shell='portal'] .tr-dialog-close{border-radius:var(--portal-radius-control,3px);border-color:var(--portal-stroke-control,var(--ui-stroke-secondary));background:var(--portal-surface-control,var(--ui-bg-chrome));color:var(--portal-text-primary,var(--ui-text-primary))}
-:root[data-shell='portal'] .tr-dialog-close:hover{background:var(--portal-surface-control-hover,var(--ui-bg-elevated))}
-:root[data-shell='portal'] .tr-dlg h4,:root[data-shell='portal'] .tr-away-heading h4,:root[data-shell='portal'] .tr-share-head h4{font-family:var(--portal-font-display,var(--tr-display));font-weight:var(--portal-weight-display,400);letter-spacing:var(--portal-tracking-display,-.01em)}
-:root[data-shell='portal'] .tr-dlg-rule{border-top-color:var(--portal-stroke-hairline,var(--ui-stroke-secondary,#8883))}
-:root[data-shell='portal'] .tr-flip-btn{border-radius:var(--portal-radius-control,3px)}
-:root[data-shell='portal'] .tr-away-actions .tr-flip-btn{color:var(--portal-text-primary,var(--ui-text-primary));border-color:var(--portal-stroke-control,var(--ui-stroke-secondary));background:var(--portal-surface-control,transparent)}
-:root[data-shell='portal'] .tr-away-actions .tr-flip-btn:hover{background:var(--portal-surface-control-hover,var(--ui-bg-elevated))}
-:root[data-shell='portal'] .tr-set{max-width:100%;padding:8px 0 24px;font-family:var(--portal-font-body,inherit);color:var(--portal-text-primary,var(--ui-text-primary,inherit))}
-:root[data-shell='portal'] .tr-set h3{font-family:var(--portal-font-display,inherit);font-size:var(--portal-type-display-lg-size,1.875rem);font-weight:var(--portal-weight-display,400);letter-spacing:var(--portal-tracking-display,-1px);line-height:1.15;margin:0 0 6px}
-:root[data-shell='portal'] .tr-row{border-bottom-color:var(--portal-settings-divider,var(--portal-stroke-hairline,var(--ui-stroke-secondary,#8883)))}
-:root[data-shell='portal'] .tr-row b{font-size:var(--portal-settings-row-label-size,.875rem);font-weight:var(--portal-weight-medium,600);line-height:var(--portal-settings-row-label-line,1.4)}
-:root[data-shell='portal'] .tr-row span.h{font-size:var(--portal-type-meta-size,.75rem);color:var(--portal-text-tertiary,var(--ui-text-tertiary,#888))}
-:root[data-shell='portal'] .tr-row input[type=range]{accent-color:var(--portal-surface-brand,var(--ui-accent,#0000F2))}
-:root[data-shell='portal'] .tr-looks{border-bottom-color:var(--portal-settings-divider,var(--portal-stroke-hairline,var(--ui-stroke-secondary,#8883)))}
-:root[data-shell='portal'] .tr-look{border-radius:var(--portal-radius-surface,6px);border-color:var(--portal-stroke-control,var(--ui-stroke-secondary,#8883))}
-:root[data-shell='portal'] .tr-chip{padding:0 .375rem;border-radius:var(--portal-radius-surface,6px);background:var(--portal-status-chip-fill,transparent);color:var(--portal-text-primary,var(--ui-text-primary,inherit));font-family:var(--portal-font-signal,inherit);font-size:var(--portal-type-micro-size,.75rem);font-weight:var(--portal-weight-display,400)}
-:root[data-shell='portal'] .tr-chip:hover{background:var(--portal-status-chip-fill,transparent);color:var(--portal-text-primary,var(--ui-text-primary,inherit))}
-:root[data-shell='portal'] .tr-chip .tr-dot{background:var(--portal-surface-brand,var(--ui-accent,#0000F2));box-shadow:0 0 0 1px var(--portal-surface-canvas,var(--ui-bg-chrome,transparent))}
-:root[data-shell='portal'] :is(.tr-tier-stat,.tr-refresh-btn,.tr-ac,.tr-tc,.tr-flip-btn,.tr-look,.tr-dialog-close):focus-visible{outline:var(--portal-focus-ring-width,2px) solid var(--portal-focus-ring-color,var(--ui-accent,#8585F9));outline-offset:var(--portal-focus-ring-offset,1px)}
-:root[data-shell='portal'] :is(.tr-tabs button,.tr-tab-arrow,.tr-chip):focus-visible{outline:var(--portal-focus-ring-width,2px) solid var(--portal-focus-ring-color,var(--ui-accent,#8585F9));outline-offset:var(--portal-focus-ring-inset,-2px)}
-@media (pointer:coarse){:root[data-shell='portal'] .tr-search input,:root[data-shell='portal'] .tr-search-fb{font-size:var(--portal-type-field-touch-min,16px)}.tr-refresh-btn,.tr-tab-arrow,.tr-dialog-close{min-width:40px;min-height:40px}.tr-tabs button,.tr-flip-btn{min-height:40px}}
+/* redesigned Hermes Desktop (portal shell, driven by .tr-portal on our own roots via sdk.usePortalShell) */
+.tr-page.tr-portal{font-family:var(--portal-font-body,inherit);font-size:var(--portal-type-body-size,.875rem);letter-spacing:var(--portal-tracking-ui,.01em);color:var(--portal-text-primary,var(--ui-text-primary,inherit));scrollbar-color:var(--portal-stroke-control,var(--ui-stroke-secondary,#8884)) transparent}
+.tr-portal :is(.tr-eyebrow,.tr-tabs button,.tr-ac-cat,.tr-ac-pn,.tr-refresh-status,.tr-tag,.tr-tier-label,.tr-tier-rank,.tr-dlg-tier,.tr-dlg-milestone-label,.tr-dlg-rule h5,.tr-ladder>div,.tr-away-caption>span,.tr-look){font-family:var(--portal-font-signal,var(--portal-font-mono,var(--font-mono,ui-monospace,monospace)))}
+.tr-portal .tr-eyebrow{font-size:var(--portal-type-caption-size,.75rem);letter-spacing:var(--portal-tracking-caption,.06em);color:var(--portal-text-tertiary,var(--ui-text-tertiary,#888))}
+.tr-portal :is(.tr-h1,.tr-tabs button,.tr-dlg-description,.tr-dlg-milestone-label,.tr-dlg-milestone-context,.tr-dlg-next,.tr-dlg-rule h5,.tr-dlg-rule p,.tr-req,.tr-away-heading p,.tr-share-head p,.tr-share-status){color:var(--portal-text-secondary,var(--ui-text-secondary,#aaa))}
+.tr-portal :is(.tr-muted,.tr-empty,.tr-share-format,.tr-note){color:var(--portal-text-tertiary,var(--ui-text-tertiary,#888))}
+.tr-portal .tr-category-nav{border-bottom-color:var(--portal-stroke-hairline,var(--ui-stroke-secondary,#8883))}
+.tr-portal .tr-tabs button:hover,.tr-portal .tr-tabs button[aria-selected=true]{color:var(--portal-text-primary,var(--ui-text-primary,inherit))}
+.tr-portal .tr-refresh-btn,.tr-portal .tr-tab-arrow{border-radius:var(--portal-radius-control,3px);color:var(--portal-text-secondary,var(--ui-text-secondary,inherit))}
+.tr-portal .tr-refresh-btn:hover:not(:disabled),.tr-portal .tr-tab-arrow:hover:not(:disabled){color:var(--portal-text-primary,var(--ui-text-primary,inherit));background:var(--portal-surface-control-hover,var(--chrome-action-hover,#8882))!important}
+.tr-portal .tr-refresh-btn:active:not(:disabled),.tr-portal .tr-tab-arrow:active:not(:disabled){background:var(--portal-surface-control-pressed,var(--chrome-action-hover,#8882))!important}
+.tr-portal .tr-ac{border-radius:var(--portal-radius-tile,12px)}
+.tr-portal .tr-ac:not([data-tier]){background:var(--portal-surface-collection,var(--portal-surface-card,var(--ui-bg-quaternary,#8881)));border-color:var(--portal-stroke-hairline,var(--ui-stroke-secondary,#8883))}
+.tr-portal .tr-ac:not([data-tier]):hover,.tr-portal .tr-ac:not([data-tier]):focus-visible{background:var(--portal-surface-row-hover,var(--portal-surface-collection,var(--ui-bg-quaternary,#8881)))}
+.tr-portal .tr-tag{border-radius:var(--portal-radius-chip,2px);letter-spacing:var(--portal-tracking-chip,.04em)}
+.tr-inline.tr-portal{border-radius:var(--portal-radius-card,4px);background:var(--portal-surface-card,var(--ui-bg-quaternary,#8881));border-color:var(--portal-stroke-hairline,var(--ui-stroke-secondary,#8883))}
+.tr-dialog.tr-portal{--tr-dlg-bg:var(--portal-surface-elevated,var(--ui-bg-elevated,#0D0D1E));border-radius:var(--portal-radius-floating,8px);border-color:var(--portal-stroke-floating,var(--ui-stroke-secondary,#8883));box-shadow:var(--portal-shadow-floating,0 24px 56px rgba(0,0,20,.68));font-family:var(--portal-font-body,inherit)}
+.tr-portal .tr-dialog-close{border-radius:var(--portal-radius-control,3px);border-color:var(--portal-stroke-control,var(--ui-stroke-secondary));background:var(--portal-surface-control,var(--ui-bg-chrome));color:var(--portal-text-primary,var(--ui-text-primary))}
+.tr-portal .tr-dialog-close:hover{background:var(--portal-surface-control-hover,var(--ui-bg-elevated))}
+.tr-portal :is(.tr-dlg h4,.tr-away-heading h4,.tr-share-head h4){font-family:var(--portal-font-display,var(--tr-display));font-weight:var(--portal-weight-display,400);letter-spacing:var(--portal-tracking-display,-.01em)}
+.tr-portal .tr-dlg-rule{border-top-color:var(--portal-stroke-hairline,var(--ui-stroke-secondary,#8883))}
+.tr-portal .tr-flip-btn{border-radius:var(--portal-radius-control,3px)}
+.tr-portal .tr-away-actions .tr-flip-btn{color:var(--portal-text-primary,var(--ui-text-primary));border-color:var(--portal-stroke-control,var(--ui-stroke-secondary));background:var(--portal-surface-control,transparent)}
+.tr-portal .tr-away-actions .tr-flip-btn:hover{background:var(--portal-surface-control-hover,var(--ui-bg-elevated))}
+.tr-set.tr-portal{max-width:100%;padding:8px 0 24px;font-family:var(--portal-font-body,inherit);color:var(--portal-text-primary,var(--ui-text-primary,inherit))}
+.tr-set.tr-portal h3{font-family:var(--portal-font-display,inherit);font-size:var(--portal-type-display-lg-size,1.875rem);font-weight:var(--portal-weight-display,400);letter-spacing:var(--portal-tracking-display,-1px);line-height:1.15;margin:0 0 6px}
+.tr-set.tr-portal .tr-row{border-bottom-color:var(--portal-settings-divider,var(--portal-stroke-hairline,var(--ui-stroke-secondary,#8883)))}
+.tr-set.tr-portal .tr-row b{font-size:var(--portal-settings-row-label-size,.875rem);font-weight:var(--portal-weight-medium,600);line-height:var(--portal-settings-row-label-line,1.4)}
+.tr-set.tr-portal .tr-row span.h{font-size:var(--portal-type-meta-size,.75rem);color:var(--portal-text-tertiary,var(--ui-text-tertiary,#888))}
+.tr-set.tr-portal .tr-row input[type=range]{accent-color:var(--portal-surface-brand,var(--ui-accent,#0000F2))}
+.tr-set.tr-portal .tr-looks{border-bottom-color:var(--portal-settings-divider,var(--portal-stroke-hairline,var(--ui-stroke-secondary,#8883)))}
+.tr-set.tr-portal .tr-look{border-radius:var(--portal-radius-surface,6px);border-color:var(--portal-stroke-control,var(--ui-stroke-secondary,#8883))}
+.tr-chip.tr-portal{padding:0 .375rem;border-radius:var(--portal-radius-surface,6px);background:var(--portal-status-chip-fill,transparent);color:var(--portal-text-primary,var(--ui-text-primary,inherit));font-family:var(--portal-font-signal,inherit);font-size:var(--portal-type-micro-size,.75rem);font-weight:var(--portal-weight-display,400)}
+.tr-chip.tr-portal:hover{background:var(--portal-status-chip-fill,transparent);color:var(--portal-text-primary,var(--ui-text-primary,inherit))}
+.tr-chip.tr-portal .tr-dot{background:var(--portal-surface-brand,var(--ui-accent,#0000F2));box-shadow:0 0 0 1px var(--portal-surface-canvas,var(--ui-bg-chrome,transparent))}
+.tr-portal :is(.tr-tier-stat,.tr-refresh-btn,.tr-ac,.tr-tc,.tr-flip-btn,.tr-look,.tr-dialog-close):focus-visible{outline:var(--portal-focus-ring-width,2px) solid var(--portal-focus-ring-color,var(--ui-accent,#8585F9));outline-offset:var(--portal-focus-ring-offset,1px)}
+.tr-portal :is(.tr-tabs button,.tr-tab-arrow):focus-visible,.tr-chip.tr-portal:focus-visible{outline:var(--portal-focus-ring-width,2px) solid var(--portal-focus-ring-color,var(--ui-accent,#8585F9));outline-offset:var(--portal-focus-ring-inset,-2px)}
+@media (pointer:coarse){.tr-portal .tr-search input,.tr-portal .tr-search-fb{font-size:var(--portal-type-field-touch-min,16px)}.tr-refresh-btn,.tr-tab-arrow,.tr-dialog-close{min-width:40px;min-height:40px}.tr-tabs button,.tr-flip-btn{min-height:40px}}
 `
 
 function Css() {
@@ -2409,6 +2421,8 @@ function PopCard({ cur }) {
 // only gets it near its anchor (and the title-bar anchor is not always mounted), so measure and move the card.
 function Placed({ place, children }) {
   const ref = useRef(null)
+  const portal = usePortalShell()
+  const vp = useViewport()
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return undefined
@@ -2417,9 +2431,8 @@ function Placed({ place, children }) {
       el.style.transform = ''
       const r = el.getBoundingClientRect()
       if (r.width && r.height) {
-        const W = window.innerWidth, H = window.innerHeight
-        const portal = document.documentElement?.dataset?.shell === 'portal'
-        const leftEdge = portal && W >= 640 ? 92 : 16
+        const W = vp.width || window.innerWidth, H = vp.height || window.innerHeight
+        const leftEdge = portal && !vp.narrow && W >= 640 ? 92 : 16
         const rawX = place.endsWith('left') ? leftEdge : place.endsWith('center') ? (W - r.width) / 2 : W - r.width - 16
         const rawY = place.startsWith('top') ? 48 : H - r.height - 40
         const x = Math.max(12, Math.min(Math.max(12, W - r.width - 12), rawX))
@@ -2430,20 +2443,10 @@ function Placed({ place, children }) {
       if (++n < 24) raf = requestAnimationFrame(settle)
     }
     settle()
-    let ro
-    if (typeof ResizeObserver !== 'undefined' && document.documentElement) {
-      ro = new ResizeObserver(() => {
-        n = 20
-        cancelAnimationFrame(raf)
-        raf = requestAnimationFrame(settle)
-      })
-      ro.observe(document.documentElement)
-    }
     return () => {
       cancelAnimationFrame(raf)
-      ro?.disconnect()
     }
-  }, [place])
+  }, [place, portal, vp.width, vp.height, vp.narrow])
   return h('div', { ref, className: 'tr-placed' }, children)
 }
 
@@ -2456,6 +2459,8 @@ function PopHost({ where, trigger }) {
   const cur = useValue($current)
   const anchors = useValue($anchors)
   const flashAt = useValue($flash)
+  const portal = usePortalShell()
+  const vp = useViewport()
   const [flashing, setFlashing] = useState(false)
   const ref = useRef(null)
   const idRef = useRef(0)
@@ -2490,14 +2495,14 @@ function PopHost({ where, trigger }) {
   useLayoutEffect(() => {
     if (!open || where !== 'title' || !ref.current) return
     const r = ref.current.getBoundingClientRect()
-    const W = window.innerWidth
-    const portal = document.documentElement?.dataset?.shell === 'portal'
-    const leftEdge = portal && W >= 640 ? 92 : 16
-    const w = Math.min(cardWidth(cur.look), W - 32, cur.look === 'card' ? window.innerHeight - 180 : Infinity)
+    const W = vp.width || window.innerWidth
+    const H = vp.height || window.innerHeight
+    const leftEdge = portal && !vp.narrow && W >= 640 ? 92 : 16
+    const w = Math.min(cardWidth(cur.look), W - 32, cur.look === 'card' ? H - 180 : Infinity)
     const rawTarget = cur.place === 'top-center' ? (W - w) / 2 : cur.place === 'top-left' ? leftEdge : W - w - 16
     const target = Math.max(12, Math.min(Math.max(12, W - w - 12), rawTarget))
     setOff(Math.round(target - r.left))
-  }, [open, cur, where])
+  }, [open, cur, where, portal, vp.width, vp.height, vp.narrow])
 
   const side = where === 'title' ? 'bottom' : 'top'
   const align = where === 'status-right' ? 'end' : 'start'
@@ -2519,7 +2524,7 @@ function PopHost({ where, trigger }) {
           alignOffset: where === 'title' ? off : 0,
           sideOffset: where === 'title' ? 8 : 10,
           collisionPadding: 12,
-          className: 'tr-pop',
+          className: cn('tr-pop', portal && 'tr-portal'),
           onOpenAutoFocus: e => e.preventDefault(),
           onCloseAutoFocus: e => e.preventDefault(),
           onInteractOutside: e => e.preventDefault(),
@@ -2545,6 +2550,7 @@ function StatusChip() {
   const st = q.data
   const unseen = st?.unseen?.length || 0
   const s = useValue($settings)
+  const portal = usePortalShell()
   useEffect(() => setBadge(unseen), [unseen, s.onWindow])
   const label = st ? `${st.totals?.unlocked ?? 0}/${st.totals?.total ?? 0}` : '...'
   return h(
@@ -2557,7 +2563,7 @@ function StatusChip() {
       trigger: (ref, fl) =>
         h(
           'button',
-          { ref, type: 'button', title: t('chipTip', label), 'aria-label': t('chipTip', label), className: cn('tr-chip', fl && 'tr-flash'), onClick: () => openTrophy(null) },
+          { ref, type: 'button', title: t('chipTip', label), 'aria-label': t('chipTip', label), className: cn('tr-chip', portal && 'tr-portal', fl && 'tr-flash'), onClick: () => openTrophy(null) },
           unseen > 0 && h('i', { className: 'tr-dot' }),
           h(Codicon, { name: 'star-full' }),
           h('span', null, label)
@@ -4213,6 +4219,7 @@ function TrophyDialogClose({ onClose }) {
 }
 
 function AwayCollection({ view }) {
+  const portal = usePortalShell()
   const [selected, setSelected] = useState(null)
   const [flipped, toggleFlip, revealReady, stopReveal] = useTrophyReveal(view.items.map(item => item.c.id))
   useTrophyModalPause()
@@ -4246,9 +4253,9 @@ function AwayCollection({ view }) {
       h(Button, { variant: 'outline', size: 'sm', className: 'tr-away-close', onClick: close }, t('close'))
     )
   )
-  if (!Dialog || !DialogContent) return h('div', { className: 'tr-inline tr-away-inline', role: 'dialog', 'aria-label': t(view.recent ? 'recentTitle' : 'awayTitle') }, body)
+  if (!Dialog || !DialogContent) return h('div', { className: cn('tr-inline tr-away-inline', portal && 'tr-portal'), role: 'dialog', 'aria-label': t(view.recent ? 'recentTitle' : 'awayTitle') }, body)
   const head = DialogHeader && DialogTitle && DialogDescription ? h(DialogHeader, { className: 'sr-only' }, h(DialogTitle, null, t(view.recent ? 'recentTitle' : 'awayTitle')), h(DialogDescription, null, t('awayHelp'))) : null
-  return h(Dialog, { open: true, onOpenChange: open => !open && close() }, h(DialogContent, { className: 'tr-dialog tr-away-dialog', bodyClassName: 'tr-dialog-body p-0 gap-0', showCloseButton: false, chrome: h(TrophyDialogClose, { onClose: close }), style: { width: 1040, maxWidth: '94vw', padding: 0, overflow: 'hidden' } }, head, body))
+  return h(Dialog, { open: true, onOpenChange: open => !open && close() }, h(DialogContent, { className: cn('tr-dialog tr-away-dialog', portal && 'tr-portal'), bodyClassName: 'tr-dialog-body p-0 gap-0', showCloseButton: false, chrome: h(TrophyDialogClose, { onClose: close }), style: { width: 1040, maxWidth: '94vw', padding: 0, overflow: 'hidden' } }, head, body))
 }
 
 function AwayHost({ inline = false }) {
@@ -4266,6 +4273,7 @@ function AwayHost({ inline = false }) {
 
 function Detail({ c, pr, onClose, galleryRef, initialFull = false, initialFlipped = false, onBack }) {
   usePageVisit('gallery-detail')
+  const portal = usePortalShell()
   const [entering, setEntering] = useState(true)
   const [closing, setClosing] = useState(false)
   const [sharing, setSharing] = useState(false)
@@ -4384,12 +4392,13 @@ function Detail({ c, pr, onClose, galleryRef, initialFull = false, initialFlippe
         )
       )
   // No Dialog in the SDK: show the same content inline at the end of the page instead of failing to render.
-  if (!Dialog || !DialogContent) return h('div', { className: cn('tr-inline', entering && 'tr-entering', closing && 'tr-exiting'), 'data-tier': !secret && T ? tier : undefined, role: 'dialog' }, h(Button, { variant: 'outline', size: 'sm', onClick: closeDetail }, t('close')), body)
+  if (!Dialog || !DialogContent) return h('div', { className: cn('tr-inline', portal && 'tr-portal', entering && 'tr-entering', closing && 'tr-exiting'), 'data-tier': !secret && T ? tier : undefined, role: 'dialog' }, h(Button, { variant: 'outline', size: 'sm', onClick: closeDetail }, t('close')), body)
   const head = DialogHeader && DialogTitle && DialogDescription ? h(DialogHeader, { className: 'sr-only' }, h(DialogTitle, null, secret ? t('secretName') : c.name), h(DialogDescription, null, secret ? t('secretBody') : c.description)) : null
-  return h(Dialog, { open: true, onOpenChange: o => !o && closeDetail() }, h(DialogContent, { className: cn('tr-dialog', full && 'tr-full-dialog', entering && 'tr-entering', closing && 'tr-exiting'), bodyClassName: 'tr-dialog-body p-0 gap-0', showCloseButton: false, chrome: h(TrophyDialogClose, { onClose: closeDetail }), 'data-tier': !secret && T ? tier : undefined, style: { width: 840, maxWidth: '94vw', padding: 0, overflow: 'hidden' } }, head, body))
+  return h(Dialog, { open: true, onOpenChange: o => !o && closeDetail() }, h(DialogContent, { className: cn('tr-dialog', portal && 'tr-portal', full && 'tr-full-dialog', entering && 'tr-entering', closing && 'tr-exiting'), bodyClassName: 'tr-dialog-body p-0 gap-0', showCloseButton: false, chrome: h(TrophyDialogClose, { onClose: closeDetail }), 'data-tier': !secret && T ? tier : undefined, style: { width: 840, maxWidth: '94vw', padding: 0, overflow: 'hidden' } }, head, body))
 }
 
 function TrophyRoom() {
+  const portal = usePortalShell()
   const q = useTrophyState()
   const [refreshStatus, setRefreshStatus] = useState('')
   const refreshTimer = useRef(null)
@@ -4503,13 +4512,13 @@ function TrophyRoom() {
   const frac = total ? Math.max(0, Math.min(1, unlocked / total)) : 0
   const openC = open && st?.catalog?.find(c => c.id === open)
 
-  if (q.isLoading) return h('div', { className: 'tr-page' }, h(Css), h('div', { className: 'tr-empty' }, t('loading')))
+  if (q.isLoading) return h('div', { className: cn('tr-page', portal && 'tr-portal') }, h(Css), h('div', { className: 'tr-empty' }, t('loading')))
   if (!st)
-    return h('div', { className: 'tr-page' }, h(Css), h('div', { className: 'tr-empty' }, h('h3', null, t('errorTitle')), h('p', null, t('errorBody')), h(Button, { variant: 'outline', size: 'sm', onClick: () => q.refetch() }, t('retry'))))
+    return h('div', { className: cn('tr-page', portal && 'tr-portal') }, h(Css), h('div', { className: 'tr-empty' }, h('h3', null, t('errorTitle')), h('p', null, t('errorBody')), h(Button, { variant: 'outline', size: 'sm', onClick: () => q.refetch() }, t('retry'))))
 
   return h(
     'div',
-    { ref: setGalleryRoot, className: 'tr-page', 'data-tr': 'page', 'data-detail-open': openC ? 'true' : undefined },
+    { ref: setGalleryRoot, className: cn('tr-page', portal && 'tr-portal'), 'data-tr': 'page', 'data-detail-open': openC ? 'true' : undefined },
     (!Dialog || !DialogContent) && h(AwayHost, { inline: true }),
     h(Css),
     h('div', { className: 'tr-body' },
@@ -4617,10 +4626,11 @@ function LookPicker({ value, onPick }) {
 
 function GeneralPage() {
   usePageVisit('settings')
+  const portal = usePortalShell()
   const [s, set] = useSettings()
   return h(
     'div',
-    { className: 'tr-set' },
+    { className: cn('tr-set', portal && 'tr-portal') },
     h(Css),
     h('h3', null, t('setGeneral')),
     h('div', { className: 'tr-muted' }, t('setGeneralBlurb')),
@@ -4639,15 +4649,17 @@ function Toggle({ k, title, help }) {
 
 function NotificationsPage() {
   usePageVisit('settings-notifications')
-  return h('div', { className: 'tr-set' }, h(Css), h('h3', null, t('setNotif')), h(Toggle, { k: 'inApp', title: t('nInApp'), help: t('nInAppHelp') }), h(Toggle, { k: 'onWindow', title: t('nWindow'), help: t('nWindowHelp') }), h(Toggle, { k: 'os', title: t('nOs'), help: t('nOsHelp') }), h(Toggle, { k: 'quiet', title: t('nQuiet'), help: t('nQuietHelp') }), h(TestRow))
+  const portal = usePortalShell()
+  return h('div', { className: cn('tr-set', portal && 'tr-portal') }, h(Css), h('h3', null, t('setNotif')), h(Toggle, { k: 'inApp', title: t('nInApp'), help: t('nInAppHelp') }), h(Toggle, { k: 'onWindow', title: t('nWindow'), help: t('nWindowHelp') }), h(Toggle, { k: 'os', title: t('nOs'), help: t('nOsHelp') }), h(Toggle, { k: 'quiet', title: t('nQuiet'), help: t('nQuietHelp') }), h(TestRow))
 }
 
 function SoundPage() {
   usePageVisit('settings-sound')
+  const portal = usePortalShell()
   const [s, set] = useSettings()
   return h(
     'div',
-    { className: 'tr-set' },
+    { className: cn('tr-set', portal && 'tr-portal') },
     h(Css),
     h('h3', null, t('setSound')),
     h(Toggle, { k: 'sound', title: t('sSound'), help: t('sSoundHelp') }),
@@ -4658,6 +4670,7 @@ function SoundPage() {
 
 function DataPage() {
   usePageVisit('settings-data')
+  const portal = usePortalShell()
   const q = useTrophyState()
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
@@ -4719,7 +4732,7 @@ function DataPage() {
   const imp = st?.meta?.legacy_import
   return h(
     'div',
-    { className: 'tr-set' },
+    { className: cn('tr-set', portal && 'tr-portal') },
     h(Css),
     h('h3', null, t('setData')),
     (!Dialog || !DialogContent) && h(AwayHost, { inline: true }),

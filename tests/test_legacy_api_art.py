@@ -272,3 +272,26 @@ def test_reset_endpoint_clears_memory_so_nothing_re_unlocks(client, home):
     assert get_store().unlock_rows() == []
     hooks.post_tool_call(tool_name="terminal", args={}, result="ok", session_id="r1")
     assert get_store().counters()["max_tool_calls_in_session"] == 1  # the old tally (1 call) did not carry over
+
+
+def test_hermes_home_resolves_per_call_via_hermes_constants(tmp_path, monkeypatch):
+    import sys
+    import types
+    from trophy_room_core import store
+
+    p1 = tmp_path / "home_a"
+    p2 = tmp_path / "profiles" / "scout"
+    current = [p1]
+    fake_mod = types.ModuleType("hermes_constants")
+    fake_mod.get_hermes_home = lambda: current[0]
+    monkeypatch.setitem(sys.modules, "hermes_constants", fake_mod)
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "ignored_env"))
+
+    assert store.hermes_home() == p1
+    assert store.profile_name() == "default"
+    current[0] = p2
+    assert store.hermes_home() == p2
+    assert store.profile_name() == "scout"
+    s2 = store.get_store()
+    assert s2.home == str(p2)
+    store.close_all()

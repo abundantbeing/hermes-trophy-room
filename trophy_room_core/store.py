@@ -38,10 +38,10 @@ _SESSION_KEEP = 400
 
 def hermes_home() -> Path:
     try:
-        from hermes_constants import get_hermes_home
-        return Path(get_hermes_home())
-    except Exception:
+        import hermes_constants
+    except ImportError:
         return Path(os.environ.get("HERMES_HOME") or (Path.home() / ".hermes"))
+    return Path(hermes_constants.get_hermes_home())
 
 
 def profile_name() -> str:
@@ -49,13 +49,13 @@ def profile_name() -> str:
     return home.name if home.parent.name == "profiles" else "default"
 
 
-def _open() -> sqlite3.Connection:
+def _open(home: Optional[Path] = None) -> sqlite3.Connection:
     try:
         from plugins.plugin_storage import plugin_db
         return plugin_db(PLUGIN_ID)
     except Exception as exc:  # fall back to a plain file
         logger.debug("plugin_db unavailable (%s); using a plain sqlite3 file", exc)
-        folder = hermes_home() / "plugin-data" / PLUGIN_ID
+        folder = (home or hermes_home()) / "plugin-data" / PLUGIN_ID
         folder.mkdir(parents=True, exist_ok=True)
         conn = sqlite3.connect(str(folder / "data.db"), timeout=5.0, check_same_thread=False)
         conn.execute("PRAGMA journal_mode=WAL")
@@ -66,15 +66,17 @@ def _open() -> sqlite3.Connection:
 class Store:
     """One open connection, one lock. Methods swallow database errors and return defaults."""
 
-    def __init__(self) -> None:
+    def __init__(self, home: Optional[Path] = None) -> None:
         self._lock = threading.RLock()
         self._conn: Optional[sqlite3.Connection] = None
-        self.home = str(hermes_home())
+        resolved = home or hermes_home()
+        self._home_path = resolved
+        self.home = str(resolved)
 
     # -- connection ---------------------------------------------------------
     def _db(self) -> sqlite3.Connection:
         if self._conn is None:
-            conn = _open()
+            conn = _open(self._home_path)
             conn.executescript(_SCHEMA)
             conn.commit()
             self._conn = conn
@@ -218,11 +220,12 @@ _STORES_LOCK = threading.Lock()
 
 def get_store() -> Store:
     """The store for the active Hermes home (follows profile switches, one connection per home)."""
-    home = str(hermes_home())
+    home_path = hermes_home()
+    home = str(home_path)
     with _STORES_LOCK:
         store = _STORES.get(home)
         if store is None:
-            store = _STORES[home] = Store()
+            store = _STORES[home] = Store(home=home_path)
         return store
 
 

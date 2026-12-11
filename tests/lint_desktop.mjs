@@ -27,6 +27,8 @@ lines.forEach((raw, i) => {
     [/\beval\s*\(/, 'eval'],
     [/new\s+Function\b/, 'new Function'],
     [/\bdocument\.(querySelector|querySelectorAll|getElementById|getElementsBy\w+)\b/, 'document query (app markup is off limits)'],
+    [/\bdocument\.documentElement\b/, 'document.documentElement access (use SDK hooks/atoms instead)'],
+    [/:root\[data-shell\b/, ':root[data-shell] selector (scope styles to our own plugin root via sdk.usePortalShell)'],
     [/\bwindow\.hermesDesktop\b|\bhermesDesktop\b/, 'raw window.hermesDesktop bridge'],
     [/\bMutationObserver\b/, 'MutationObserver'],
     [/\.prototype\b/, 'prototype access'],

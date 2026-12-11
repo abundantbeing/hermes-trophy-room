@@ -58,6 +58,10 @@ export const $toasts = atom([])
 let toastN = 0
 export const $route = atom(location.hash.replace(/^#/, '') || '/')
 window.addEventListener('hashchange', () => $route.set(location.hash.replace(/^#/, '') || '/'))
+export const $portalShell = atom(flags.get('shell') === 'portal')
+const readViewport = () => ({ width: window.innerWidth, height: window.innerHeight, narrow: window.innerWidth < 640 })
+export const $viewport = atom(readViewport())
+window.addEventListener('resize', () => $viewport.set(readViewport()))
 
 export const host = {
   state: {
@@ -66,7 +70,8 @@ export const host = {
     gateway: atom('open'),
     activeSessionId: atom('s1'),
     focusedSessionId: atom('s1'),
-    model: atom('claude-sonnet-5-5')
+    model: atom('claude-sonnet-5-5'),
+    ...(flags.has('noviewport') ? {} : { viewport: $viewport })
   },
   pluginDecisions: atom({}),
   notify(n) {
@@ -431,3 +436,4 @@ export const DialogHeader = hide('nodialog') ? undefined : DialogHeaderImpl
 export const DialogTitle = hide('nodialog') ? undefined : DialogTitleImpl
 export const DialogDescription = hide('nodialog') ? undefined : DialogDescriptionImpl
 export const ConfirmDialog = hide('nodialog') ? undefined : ConfirmDialogImpl
+export const usePortalShell = hide('noportalshell') ? undefined : () => useValue($portalShell)

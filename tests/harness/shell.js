@@ -8,7 +8,7 @@ import * as sdk from '@hermes/plugin-sdk'
 import { makeFixture } from './fixtures.js'
 
 const h = React.createElement
-const { Slot, host, useValue, atom, $route, $toasts, $os, registry, area, emitEvent, makeCtx, api, osLog, restLog, queryClient, flags } = sdk
+const { Slot, host, useValue, atom, $route, $toasts, $os, $portalShell, registry, area, emitEvent, makeCtx, api, osLog, restLog, queryClient, flags } = sdk
 const q = new URLSearchParams(location.search)
 const REAL = 'http://127.0.0.1:8770/api/plugins/trophy-room'
 const $theme = atom(q.get('theme') || 'dark')
@@ -19,6 +19,7 @@ function syncRootShell(shell, theme) {
   const root = document.documentElement
   if (shell === 'portal') root.dataset.shell = 'portal'
   else delete root.dataset.shell
+  $portalShell.set(shell === 'portal')
   root.classList.toggle('dark', theme === 'dark')
 }
 syncRootShell($shell.get(), $theme.get())
