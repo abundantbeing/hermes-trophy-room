@@ -113,11 +113,14 @@ export async function run(t) {
       const inside = r.x >= 0 && r.y >= 0 && r.r <= vw + 0.5 && r.b <= vh + 0.5
       const placed = edge === 'top' ? r.y < 140 : r.b > vh - 70 && r.b < vh
       const lookOk = p.className.includes(look === 'Podium' ? 'tr-podium' : look === 'Tile' ? 'tr-tile' : 'tr-big')
+      const host = p.closest('[data-slot=popover-content]')
+      const hostStyle = host ? getComputedStyle(host) : null
+      const unclipped = !hostStyle || !/auto|scroll|hidden/.test(hostStyle.overflowY + hostStyle.overflowX)
       let hz = true
       if (place === 'Top centre') hz = Math.abs(r.x + r.w / 2 - vw / 2) < 6
       if (place === 'Top right' || place === 'Bottom right') hz = r.r > vw - 60
       if (place === 'Bottom left') hz = r.x < 300
-      add(`${look} @ ${place}`, inside && placed && lookOk && hz, `rect=${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.w)}x${Math.round(r.h)} inside=${inside} placed=${placed} look=${lookOk} horiz=${hz}`)
+      add(`${look} @ ${place}`, inside && placed && lookOk && hz && unclipped, `rect=${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.w)}x${Math.round(r.h)} inside=${inside} placed=${placed} look=${lookOk} horiz=${hz} unclipped=${unclipped}`)
       if (look === 'Card' && place === 'Top centre') {
         const art = p.querySelector('.art')
         const img = art?.querySelector('img')
