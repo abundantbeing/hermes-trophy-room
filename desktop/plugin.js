@@ -2261,7 +2261,7 @@ const CSS = `
 .tr-anchor.tr-flash{width:22px;margin:0 2px}
 .tr-anchor i{font-size:13px}
 /* pop-ups */
-.tr-pop{z-index:2147483000!important;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;backdrop-filter:none!important;width:auto!important;max-width:none!important;pointer-events:none}
+.tr-pop{z-index:2147483000!important;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;backdrop-filter:none!important;width:auto!important;max-width:none!important;max-height:none!important;overflow:visible!important;pointer-events:none}
 .tr-pop>span[style*="absolute"]{display:none!important}
 .tr-card{pointer-events:auto;cursor:pointer;position:relative;overflow:hidden;color:#E6E6EF;font-family:inherit;border-radius:3px}
 .tr-card .k{font:500 9px/1 var(--font-mono,ui-monospace,monospace);letter-spacing:.16em;text-transform:uppercase;color:#8585F9}
