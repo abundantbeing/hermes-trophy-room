@@ -2471,9 +2471,16 @@ function PopHost({ where, trigger }) {
   useLayoutEffect(() => {
     if (!canPop) return undefined
     const id = idRef.current
-    const now = $anchors.get()
-    $anchors.set({ ...now, [where]: [...(now[where] || []), id] })
-    return () => {
+    let on = false
+    const add = () => {
+      if (on) return
+      on = true
+      const now = $anchors.get()
+      $anchors.set({ ...now, [where]: [...(now[where] || []), id] })
+    }
+    const drop = () => {
+      if (!on) return
+      on = false
       const c = $anchors.get()
       const rest = (c[where] || []).filter(x => x !== id)
       const next = { ...c }
@@ -2481,7 +2488,19 @@ function PopHost({ where, trigger }) {
       else delete next[where]
       $anchors.set(next)
     }
-  }, [where, canPop])
+    const el = ref.current
+    const sync = () => {
+      if (el && el.getClientRects().length) add()
+      else drop()
+    }
+    sync()
+    const ro = el && typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null
+    ro?.observe(el)
+    return () => {
+      ro?.disconnect()
+      drop()
+    }
+  }, [where, canPop, portal])
 
   const open = canPop && !!cur && anchors[where]?.[0] === idRef.current && ownerFor(cur.place, anchors) === where
 
