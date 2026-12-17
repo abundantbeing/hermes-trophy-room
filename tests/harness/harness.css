@@ -122,6 +122,11 @@ html,body,#root{margin:0;height:100%;background:#050510;font:12px/1.4 Inter,syst
   --portal-focus-ring-color:#0000f2;
   --portal-shadow-floating:0 14px 36px rgba(18,18,31,.16);
 }
+:root[data-shell='portal'] [data-slot='popover-content']{
+  max-width:calc(var(--radix-popover-content-available-width,100vw) - 1rem);
+  max-height:calc(var(--radix-popover-content-available-height,100dvh) - 1rem);
+  overflow-y:auto;
+}
 :root[data-shell='portal'] .hw{background:var(--portal-surface-stage);color:var(--portal-text-primary)}
 :root[data-shell='portal'] .hw-tb,:root[data-shell='portal'] .hw-sb{background:var(--portal-surface-canvas);border-color:var(--portal-border-subtle)}
 :root[data-shell='portal'] .hw-body{grid-template-columns:80px 1fr}

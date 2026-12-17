@@ -95,7 +95,7 @@ function Window() {
       'div',
       { className: 'hw-tb' },
       h('div', { className: 'hw-dots' }, h('i'), h('i'), h('i')),
-      h('div', { className: 'hw-cluster', 'data-titlebar-cluster': 'left' }, h(Slot, { area: 'titleBar.left' }), h(Slot, { area: 'titleBar.center' })),
+      h('div', { className: 'hw-cluster', 'data-titlebar-cluster': 'left', ...(shell === 'portal' ? { hidden: true, inert: true } : {}) }, h(Slot, { area: 'titleBar.left' }), h(Slot, { area: 'titleBar.center' })),
       h('div', { className: 'hw-title' }, 'Hermes'),
       h('div', { className: 'hw-cluster', style: { marginLeft: 'auto' } }, h('button', { className: 'hw-nav', onClick: () => host.navigate('/settings'), 'data-open-settings': true }, 'Settings'))
     ),
